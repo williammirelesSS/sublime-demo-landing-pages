@@ -369,7 +369,7 @@ PAGES: list[dict] = [
         "kicker": "Google Drive &middot; file view",
         "heading": "Q3_2026_Facilities_RFQ.pdf",
         "crumb": "My Drive <b>&rsaquo; BuildRight RFQ &rsaquo; Q3_2026_Facilities_RFQ.pdf</b>",
-        "doc": ("Q3_2026_Facilities_RFQ.pdf", "Shared by Avery Demo, BuildRight Contractors (fictional) &middot; PDF &middot; 1.2 MB"),
+        "doc": ("Q3_2026_Facilities_RFQ.pdf", "Shared by Leon Demo, BuildRight Contractors (fictional) &middot; PDF &middot; 1.2 MB"),
         "paragraphs": [
             "Read-only preview of the Q3 2026 facilities request for quote. This is a static, "
             "fabricated rendering on a Sublime demo host dressed as a Drive file view. Nothing "
@@ -388,7 +388,7 @@ PAGES: list[dict] = [
             ("Return quotes by", "Friday, end of business"),
         ],
         "table": [
-            ("Owner", "avery.demo@buildright-contractors.example"),
+            ("Owner", "leon.demo@buildright-contractors.example"),
             ("Type", "PDF document"),
             ("Access", "Anyone with the link (lure wording)"),
         ],
@@ -495,7 +495,7 @@ PAGES: list[dict] = [
             ("fr4", "Bank Details", "Frame &middot; 1440&times;1024"),
         ],
         "table": [
-            ("Shared by", "Avery Demo (fictional)"),
+            ("Shared by", "Leon Demo (fictional)"),
             ("Last edited", "Today"),
             ("Access", "Anyone with the link can view (lure wording)"),
         ],
@@ -511,7 +511,7 @@ PAGES: list[dict] = [
         "kicker": "Secure Document Portal",
         "heading": "Q3_2026_Facilities_RFQ.pdf",
         "crumb": "Secure Document Portal <b>&rsaquo; Q3_2026_Facilities_RFQ.pdf</b>",
-        "doc": ("Q3_2026_Facilities_RFQ.pdf", "Shared by Avery Demo, BuildRight Contractors (fictional) &middot; preview only"),
+        "doc": ("Q3_2026_Facilities_RFQ.pdf", "Shared by Leon Demo, BuildRight Contractors (fictional) &middot; preview only"),
         "paragraphs": [
             "Document preview for the Q3 2026 facilities request for quote. This is a static, "
             "read-only rendering. There is nothing to download and nothing to submit.",
@@ -581,7 +581,7 @@ PAGES: list[dict] = [
         ],
         "table": [
             ("Frames", "Quote pack, remittance advice, delivery schedule"),
-            ("Shared by", "Avery Demo (fictional)"),
+            ("Shared by", "Leon Demo (fictional)"),
         ],
         "explain": "Legacy route kept live for the retired Figma-style vendor variant and earlier "
         "ingested copies. The current thread-hijack sample uses the figma/design/ file URL.",
