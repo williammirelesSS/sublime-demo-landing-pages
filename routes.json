@@ -80,6 +80,12 @@
       "marker": "Mirror: RFQ Q3 2026 pack"
     },
     {
+      "path": "document-access/",
+      "kind": "page",
+      "content_kind": "standard",
+      "marker": "Protected document notice"
+    },
+    {
       "path": "account-verify/",
       "kind": "page",
       "content_kind": "standard",
@@ -151,7 +157,7 @@
       "kind": "meta-refresh",
       "content_kind": "standard",
       "marker": "Protected document notice",
-      "refresh_to": "account-verify/"
+      "refresh_to": "document-access/"
     },
     {
       "path": "s/A9GLwL/",

@@ -609,6 +609,36 @@ PAGES: list[dict] = [
         "marker": "Mirror: RFQ Q3 2026 pack",
     },
     # ---- Sample 03: QR quishing destination ----
+    # Link analysis refuses main-frame URLs whose path or query matches its risky-URL pattern
+    # (verif, confirm, unsub, manage, terms, ...) and shows a "Refused" placeholder. The live
+    # QR target is therefore document-access/. account-verify/ stays live for earlier copies.
+    {
+        "route": "document-access/",
+        "chrome": "doc",
+        "kicker": "Protected Document Access",
+        "heading": "Protected document notice",
+        "crumb": "Protected delivery <b>&rsaquo; Q3_2026_Facilities_RFQ.pdf</b>",
+        "doc": ("Q3_2026_Facilities_RFQ.pdf", "Access via QR code &middot; mobile view"),
+        "paragraphs": [
+            "You reached this page by scanning the QR code inside a PDF attachment. In a real "
+            "attack this is where a phone would be asked for credentials. This page asks for "
+            "nothing and stores nothing.",
+        ],
+        "sections": [
+            ("Delivered as", "QR code inside a PDF attachment"),
+            ("Document", "Q3_2026_Facilities_RFQ.pdf"),
+            ("Access window", "24 hours (lure wording)"),
+        ],
+        "table": [
+            ("Reached via", "Opaque short link, then this page"),
+            ("Device", "Mobile camera scan"),
+        ],
+        "explain": "The decoded destination of the <b>QR quishing</b> sample: a QR code inside a "
+        "PDF inside the email. The QR now encodes an opaque /s/ short link that hops here; Sublime "
+        "extracts it and runs link analysis along the hop.",
+        "marker": "Protected document notice",
+    },
+    # ---- Sample 03 legacy route, kept live for earlier ingested copies ----
     {
         "route": "account-verify/",
         "chrome": "doc",
@@ -866,7 +896,7 @@ PAGES: list[dict] = [
 # shared with the demo sample pack) to the route it hops to. The hop renders its
 # destination's dense UI with a 0-second meta refresh and a visible fallback link.
 SHORT_LINKS: list[dict] = [
-    {"id": "qr_account_verify", "target": "account-verify/"},
+    {"id": "qr_account_verify", "target": "document-access/"},
     {"id": "teams_message", "target": "teams-message/"},
     {"id": "calendar_billing_review", "target": "billing-review/invoice/NPS-2026-04721/"},
     {"id": "calendar_embedded_dispute", "target": "billing-review/dispute/"},
