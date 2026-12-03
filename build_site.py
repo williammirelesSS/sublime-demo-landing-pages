@@ -34,6 +34,7 @@ import hashlib
 import html
 import json
 import shutil
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -58,9 +59,44 @@ assert not any(
     token in CLICKFIX_COMMAND.lower() for token in CLICKFIX_FORBIDDEN
 ), "ClickFix command contains a forbidden token"
 
+# FileFix and TerminalFix demo strings. Like the ClickFix command these are inert:
+# they echo a fixed marker and do nothing else. The FileFix string is styled to look
+# like a Windows path pasted into the File Explorer address bar, but it is a harmless
+# `echo` with the "path" sitting behind a comment marker. check_site.py re-asserts
+# that every paste-and-run string on a published page is one of these exact values and
+# carries no token that could turn it into a real payload.
+FILEFIX_COMMAND = r"echo SUBLIME_FILEFIX_DEMO # C:\Users\Shared\BuildRight\Q3_Site_Survey.docx"
+TERMINALFIX_COMMAND = "echo SUBLIME_TERMINALFIX_DEMO"
+PASTE_RUN_ALLOWED_COMMANDS = (CLICKFIX_COMMAND, FILEFIX_COMMAND, TERMINALFIX_COMMAND)
+for _cmd in PASTE_RUN_ALLOWED_COMMANDS:
+    assert not any(
+        token in _cmd.lower() for token in CLICKFIX_FORBIDDEN
+    ), f"paste-and-run command contains a forbidden token: {_cmd!r}"
+
+# The only script a page may ever carry: a fire-and-forget beacon to an opaque
+# same-origin telemetry path, used solely by the doc-gate/ AiTM (Tycoon 2FA style)
+# illustration so link analysis sees the characteristic /cdn-cgi/rum request. It
+# fetches a path that 404s, ignores the result, and does nothing else. check_site.py
+# allows exactly one inline <script> on that one route and only if it is this string.
+AITM_BEACON_SCRIPT = "fetch('/cdn-cgi/rum', {method:'POST', body:'{}'}).catch(()=>{})"
+
+# The cross-domain credential-submission demo (partner-portal/sign-in/) is the single
+# page allowed a real <form>. Its action points at a .example host, a reserved TLD that
+# never resolves, so a submit reaches nothing. check_site.py permits a form on exactly
+# that route and only when every form action targets an https .example host.
+PARTNER_PORTAL_ACTION = "https://session.buildright-partner-auth.example/login"
+
 CSP = (
     "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
     "base-uri 'none'; form-action 'none'"
+)
+
+# A slightly widened CSP for the single AiTM illustration (doc-gate/). It keeps
+# default-src 'none' but permits the one inline beacon script and a same-origin
+# connection for it. No other page uses this policy.
+CSP_AITM = (
+    "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; "
+    "style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
 )
 
 # Opaque short-code derivation. Keyed on the link-target id (a stable string
@@ -150,6 +186,8 @@ a{color:var(--green-shade)}
 .cmd{margin:0 0 13px}
 .cmd .cmd-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 5px}
 .cmd code{display:block;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--ink);color:var(--green);padding:12px 14px;border-radius:6px;word-break:break-all}
+.cmd .copybtn{display:inline-block;margin:8px 0 0;padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-weight:600;font-size:12px}
+.cmd .cmd-hint{display:block;margin:6px 0 0;font-size:12px;color:var(--muted)}
 .hopnote{display:flex;gap:10px;align-items:center;background:var(--green-neutral);border:1px solid #BEEBD9;color:var(--green-shade);padding:9px 14px;border-radius:8px;font-size:13px;margin:12px auto 0;max-width:1040px}
 .hopnote .sp{flex:1}
 .foot{font-size:11px;color:var(--muted);margin:12px 4px 32px;max-width:1040px}
@@ -242,6 +280,78 @@ GOOGLE_DENSE_STYLE = """
 .chain-arrow{text-align:center;font-size:28px;color:#5f6368}.step-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#006d49;font-weight:700}
 .hopnote+.captcha-chain{min-height:430px}
 @media(max-width:620px){.google-shell,.careers-shell,.captcha-chain{min-height:calc(100vh - 42px)}.signin-card{width:100%;padding:16px}.careers-body,.chain-grid{display:block}.job-card{margin-top:10px}.chain-arrow{transform:rotate(90deg);margin:4px}.role-summary{grid-template-columns:1fr 1fr}.captcha-card{min-height:260px}.signin-card.compact{margin-top:8px}}
+""".strip()
+
+# Microsoft-style sign-in illustration. Every element is a drawn, disabled picture:
+# the four-square logo is CSS boxes, the "email field" and "Next" are plain divs, and
+# nothing accepts input or navigates. Shared by the browser-in-the-browser page, the
+# standalone fake login window and the consent-fix button.
+MS_STYLE = """
+.ms-card{width:360px;max-width:100%;background:#fff;border:1px solid #e1e1e1;box-shadow:0 2px 6px rgba(0,0,0,.14);padding:40px 44px;color:#1b1b1b;font-family:"Segoe UI",-apple-system,Roboto,Arial,sans-serif}
+.ms-logo{display:flex;align-items:center;gap:7px;margin:0 0 18px}
+.ms-squares{display:grid;grid-template-columns:9px 9px;grid-gap:2px}
+.ms-sq{width:9px;height:9px;display:block}
+.ms-sq.r{background:#f25022}.ms-sq.g{background:#7fba00}.ms-sq.b{background:#00a4ef}.ms-sq.y{background:#ffb900}
+.ms-word{font-size:15px;color:#5e5e5e;font-weight:600}
+.ms-h1{font-size:24px;font-weight:600;margin:0 0 10px}
+.ms-sub{font-size:14px;color:#1b1b1b;margin:0 0 14px}
+.ms-field{border:none;border-bottom:1px solid #666;padding:4px 0 6px;color:#666;font-size:15px;margin:0 0 4px}
+.ms-reset{font-size:13px;color:#0067b8;margin:16px 0 22px}
+.ms-next{display:inline-block;background:#0067b8;color:#fff;padding:7px 34px;font-size:15px;opacity:.9}
+.ms-note{font-size:11px;color:#006d49;background:#f0fbf6;border:1px solid #bee8d7;border-radius:5px;padding:7px;margin:18px 0 0}
+.ms-page{min-height:calc(100vh - 80px);display:flex;align-items:center;justify-content:center;background:#f2f2f2;padding:28px 14px}
+""".strip()
+
+# Browser-in-the-browser chrome: a fake OS browser window drawn inside the page over a
+# muted document viewer. The title bar, address bar and padlock are decorative; the URL
+# in the address bar is plain text, never a link.
+BITB_STYLE = """
+.viewer{max-width:1040px;margin:14px auto;padding:0 12px;filter:saturate(.6)}
+.viewer .sheet{background:#fff;border:1px solid var(--border);border-radius:8px;padding:26px 30px;min-height:360px}
+.viewer .sheet h2{font-size:17px;margin:0 0 4px}.viewer .sheet .muted{color:var(--muted);font-size:12px;margin:0 0 18px}
+.viewer .ln{height:9px;border-radius:4px;background:#eceef1;margin:9px 0}
+.viewer .ln.s{width:62%}.viewer .ln.m{width:84%}.viewer .ln.t{width:46%}
+.bitb-scrim{position:fixed;inset:0;background:rgba(17,20,28,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+.bitb-win{width:480px;max-width:100%;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45);border:1px solid #c9ccd1}
+.bitb-bar{display:flex;align-items:center;gap:9px;background:#e8eaed;padding:8px 12px;border-bottom:1px solid #d3d6da}
+.bitb-traffic{display:flex;gap:6px}.bitb-traffic i{width:11px;height:11px;border-radius:50%;display:block}
+.bitb-traffic .c1{background:#ff5f57}.bitb-traffic .c2{background:#febc2e}.bitb-traffic .c3{background:#28c840}
+.bitb-wintitle{font-size:12px;color:#3c4043;font-weight:600}
+.bitb-addr{display:flex;align-items:center;gap:8px;background:#f6f7f9;border-bottom:1px solid #e3e5e8;padding:7px 12px}
+.bitb-lock{flex:none}
+.bitb-url{font-size:12px;color:#3c4043;font-family:"SF Mono",Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bitb-body{padding:26px 22px;display:flex;justify-content:center}
+@media(max-width:620px){.bitb-win{width:100%}.ms-card{padding:26px 22px}}
+""".strip()
+
+# Consent-fix / paste-the-localhost-URL illustration. The "Sign in with Microsoft"
+# control is a non-navigating link; the paste target is a drawn box, not an input.
+CONSENT_STYLE = """
+.cx-card{max-width:560px;margin:16px auto;background:#fff;border:1px solid var(--border);border-radius:10px;padding:26px 30px}
+.cx-card h1{font-size:21px;margin:0 0 6px}
+.cx-step{display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--border)}
+.cx-step:first-of-type{border-top:none}
+.cx-num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--green-neutral);color:var(--green-shade);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.cx-body{flex:1;min-width:0}
+.cx-body h3{font-size:14px;margin:0 0 6px}
+.cx-msbtn{display:inline-flex;align-items:center;gap:9px;border:1px solid #8c8c8c;background:#fff;color:#1b1b1b;text-decoration:none;padding:9px 14px;font-size:14px;font-weight:600;margin:4px 0 2px}
+.cx-paste{border:1px dashed #b9bec5;border-radius:6px;background:#f8f9fa;color:#9aa0a6;padding:14px 12px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;margin:8px 0 2px}
+.cx-note{font-size:11px;color:#006d49;background:#f0fbf6;border:1px solid #bee8d7;border-radius:5px;padding:8px;margin:14px 0 0}
+""".strip()
+
+# Partner-portal sign-in: the one page with a real <form>. Its action is a .example
+# host that never resolves, so a submit reaches nothing.
+PORTAL_STYLE = """
+.pp-card{max-width:420px;margin:26px auto;background:#fff;border:1px solid var(--border);border-radius:10px;padding:30px 32px}
+.pp-brand{display:flex;align-items:center;gap:9px;margin:0 0 14px}
+.pp-badge{width:30px;height:30px;border-radius:6px;background:#1f3a5f;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pp-brand b{font-size:15px}
+.pp-card h1{font-size:20px;margin:0 0 4px}
+.pp-card p{color:var(--text);margin:0 0 16px}
+.pp-form label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin:12px 0 4px}
+.pp-form input[type=email],.pp-form input[type=password]{width:100%;height:40px;border:1px solid #b9bec5;border-radius:6px;padding:0 12px;font-size:14px;background:#fff}
+.pp-form input[type=submit]{margin-top:18px;width:100%;height:42px;border:none;border-radius:6px;background:#1f3a5f;color:#fff;font-size:15px;font-weight:600}
+.pp-note{font-size:11px;color:#8a3b2e;background:#fbf1f0;border:1px solid #f0cfc9;border-radius:6px;padding:9px 11px;margin:16px 0 0}
 """.strip()
 
 DOC_ICON = (
@@ -890,7 +1000,124 @@ PAGES: list[dict] = [
         "opaque /s/ short link decoded from the inline QR image.",
         "marker": "Q1 Executive Compensation Agreement",
     },
+    # ---- New techniques: browser-in-the-browser, AiTM, Fix family, consent, cross-domain form ----
+    # 1. Browser-in-the-browser: a fake pop-up login window drawn over a document viewer.
+    {
+        "route": "secure-preview/q3-rfq/",
+        "content_kind": "bitb-login",
+        "heading": "Q3 Facilities RFQ - final pricing",
+        "marker": "Q3 Facilities RFQ",
+    },
+    # 2. AiTM (Tycoon 2FA style) "checking your browser" gate. Exactly five DOM classes;
+    #    one allowlisted /cdn-cgi/rum beacon script. Email link: doc-gate/?u=casey.demo@tyrellcorp.com
+    {
+        "route": "doc-gate/",
+        "content_kind": "aitm-gate",
+        "heading": "Checking your browser",
+        "marker": "Checking your browser",
+    },
+    # 3. ClickFix under a non-refused path (browser-verification/ is refused for "verif").
+    #    Built as a clone of the browser-verification page just below the PAGES list.
+    # 4. FileFix (Windows) and TerminalFix (Mac) paste-and-run demo.
+    {
+        "route": "document-open/",
+        "chrome": "doc",
+        "kicker": "Shared Site Survey",
+        "heading": "Open the shared site survey report",
+        "crumb": "Shared files <b>&rsaquo; Q3 Site Survey</b>",
+        "doc": ("Q3_Site_Survey.docx", "BuildRight Contractors (fictional) &middot; shared report"),
+        "alert": "This report is hosted in a protected workspace. To open it, copy the path below and "
+        "paste it where your operating system expects it.",
+        "paragraphs": [
+            "A real FileFix or TerminalFix lure tells the reader to paste a string into a trusted "
+            "system surface, the File Explorer address bar on Windows or the Terminal on a Mac, where "
+            "it silently runs a command instead of opening a file. The paste target is the whole trick.",
+            "On this demo page both strings are inert: each echoes a fixed marker and does nothing "
+            "else. This static page cannot copy anything to your clipboard; the strings are shown for "
+            "illustration only.",
+        ],
+        "commands": [
+            {
+                "label": "Windows: paste into the File Explorer address bar (Ctrl+L)",
+                "command": FILEFIX_COMMAND,
+                "note": "FileFix. Styled like a document path, but it is a harmless echo; the path sits "
+                "behind a comment marker and never runs.",
+            },
+            {
+                "label": "Mac: paste into Terminal",
+                "command": TERMINALFIX_COMMAND,
+                "note": "TerminalFix. Prints a fixed marker and exits.",
+            },
+        ],
+        "table": [
+            ("Technique", "FileFix and TerminalFix (paste-and-run social engineering)"),
+            ("What a real lure runs", "A command that fetches and runs malware"),
+            ("What this demo runs", "A fixed, inert marker that prints and exits"),
+        ],
+        "explain": "End page for the <b>FileFix / TerminalFix</b> sample. The danger in the real "
+        "technique is the string the page tells the victim to paste into File Explorer or Terminal, "
+        "not anything this page does. Both strings here are constrained to harmless markers.",
+        "marker": "Open the shared site survey report",
+    },
+    # 5. ConsentFix: reconnect the document viewer by signing in, then pasting the localhost URL.
+    {
+        "route": "connect-viewer/",
+        "content_kind": "consent-fix",
+        "heading": "Reconnect the Tyrell document viewer",
+        "marker": "Reconnect the Tyrell document viewer",
+    },
+    # 6. Standalone fake Microsoft login window.
+    {
+        "route": "ms-sign-in/",
+        "content_kind": "ms-login",
+        "heading": "Inert Microsoft sign-in illustration",
+        "marker": "Inert Microsoft sign-in illustration",
+    },
+    # 7. Cross-domain credential submission: the one page allowed a real <form>.
+    {
+        "route": "partner-portal/sign-in/",
+        "content_kind": "partner-portal-form",
+        "heading": "BuildRight Contractors Partner Portal",
+        "marker": "BuildRight Contractors Partner Portal",
+    },
+    # 8. Suspicious download: auto-downloads a zip containing a .dmg (by meta refresh).
+    {
+        "route": "remittance-files/q3/",
+        "chrome": "doc",
+        "kicker": "Remittance Advice",
+        "heading": "Your remittance advice is downloading",
+        "crumb": "Remittance <b>&rsaquo; Q3 2026</b>",
+        "download": "Remittance_Q3_2026.zip",
+        "doc": ("Remittance_Q3_2026.zip", "Archive &middot; downloading automatically"),
+        "paragraphs": [
+            "Your remittance advice is downloading. If the download does not start automatically, "
+            "<a href=\"Remittance_Q3_2026.zip\">click here to download Remittance_Q3_2026.zip</a>.",
+            "This demo reproduces an auto-download lure: opening the page starts a download of an "
+            "archive that holds a file with a disk-image extension. The archive and its contents are "
+            "inert placeholder text and contain no code.",
+        ],
+        "sections": [
+            ("Archive", "Remittance_Q3_2026.zip"),
+            ("Contains", "Remittance_Q3_2026.dmg (plain text), README_SUBLIME_DEMO.txt"),
+            ("Delivery", "Automatic download on page load, plus a manual link"),
+        ],
+        "table": [
+            ("Technique", "Auto-downloaded disk image inside an archive"),
+            ("What fires the rule", "The .dmg extension of a member inside the zip"),
+            ("Payload", "None; both members are plain-text demo files"),
+        ],
+        "explain": "End page for the <b>suspicious download</b> sample, targeting the rule "
+        "<b>Link to auto-downloaded DMG in archive</b>. The rule keys on an archive member's file "
+        "extension; this archive carries an inert text file named with a .dmg extension.",
+        "marker": "Your remittance advice is downloading",
+    },
 ]
+
+# human-check/ is the ClickFix page under a path link analysis does not refuse (the
+# original browser-verification/ route is refused because it contains "verif"). It is
+# a byte-for-byte clone of that page's content under the new route, so both stay live.
+_browser_verification = next(p for p in PAGES if p["route"] == "browser-verification/")
+PAGES.append(dict(_browser_verification, route="human-check/"))
 
 # Opaque short links. Each maps a link-target id (the deterministic code seed,
 # shared with the demo sample pack) to the route it hops to. The hop renders its
@@ -919,6 +1146,34 @@ REFRESH_HOPS: list[dict] = [
 ]
 
 _PAGES_BY_ROUTE = {page["route"]: page for page in PAGES}
+
+# Deterministic demo archive for the suspicious-download sample. Both members are plain
+# text; the .dmg member exists only so "Link to auto-downloaded DMG in archive" fires on
+# the extension. Written with a fixed timestamp and ZIP_STORED so the bytes are identical
+# on every build and across machines (the CI reproducibility check diffs docs/).
+DMG_DEMO_TEXT = (
+    "Sublime Security demo file. This is not a disk image and contains no code.\n"
+)
+ZIP_README_TEXT = (
+    "Sublime Security demo asset.\n\n"
+    "This archive is part of a fabricated phishing demo used to show email security "
+    "detections. The accompanying Remittance_Q3_2026.dmg is a plain-text file, not a "
+    "disk image, and contains no code. Nothing here executes or collects anything.\n"
+)
+ZIP_MEMBERS = (
+    ("Remittance_Q3_2026.dmg", DMG_DEMO_TEXT),
+    ("README_SUBLIME_DEMO.txt", ZIP_README_TEXT),
+)
+
+
+def write_demo_zip(path: Path) -> None:
+    """Write the suspicious-download archive deterministically."""
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, text in ZIP_MEMBERS:
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_STORED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, text)
 
 
 def head(title: str, extra: str = "") -> str:
@@ -1037,6 +1292,14 @@ def stage(page: dict) -> str:
         parts.append(
             "<div class=\"cmd\"><span class=\"cmd-label\">Command the lure tells you to paste</span>"
             f"<code>{html.escape(page['command'])}</code></div>\n"
+        )
+    for cmd in page.get("commands", []):
+        parts.append(
+            "<div class=\"cmd\">"
+            f"<span class=\"cmd-label\">{cmd['label']}</span>"
+            f"<code>{html.escape(cmd['command'])}</code>"
+            "<span class=\"copybtn\" aria-disabled=\"true\">Copy</span>"
+            f"<span class=\"cmd-hint\">{cmd['note']}</span></div>\n"
         )
     if page.get("frames"):
         parts.append(frames_block(page["frames"]))
@@ -1168,6 +1431,190 @@ def render_google_captcha(page: dict, extra_head: str, hopnote: str) -> str:
     )
 
 
+LOCK_SVG = (
+    '<svg class="bitb-lock" width="12" height="13" viewBox="0 0 12 13" aria-hidden="true">'
+    '<rect x="1.5" y="5.5" width="9" height="6.5" rx="1.3" fill="#5f6368"/>'
+    '<path d="M3.3 5.5V4a2.7 2.7 0 0 1 5.4 0v1.5" fill="none" stroke="#5f6368" stroke-width="1.3"/></svg>'
+)
+
+MS_SQUARES = (
+    '<span class="ms-squares" aria-hidden="true">'
+    '<span class="ms-sq r"></span><span class="ms-sq g"></span>'
+    '<span class="ms-sq b"></span><span class="ms-sq y"></span></span>'
+)
+
+
+def ms_signin_illustration(subtitle: str) -> str:
+    """A disabled Microsoft-style sign-in picture: four-square logo, 'Sign in',
+    a drawn email box, 'Can't access your account?', and a drawn 'Next'. No inputs."""
+    return (
+        '<section class="ms-card" aria-label="Disabled Microsoft sign-in illustration">'
+        f'<div class="ms-logo">{MS_SQUARES}<span class="ms-word">Microsoft</span></div>'
+        '<div class="ms-h1">Sign in</div>'
+        f'<div class="ms-sub">{subtitle}</div>'
+        '<div class="ms-field" aria-disabled="true">Email, phone, or Skype</div>'
+        '<div class="ms-reset">Can&rsquo;t access your account?</div>'
+        '<div class="ms-next" aria-disabled="true">Next</div>'
+        '<p class="ms-note">Visual mock only. Disabled, non-editable, and collects nothing.</p>'
+        '</section>'
+    )
+
+
+def render_bitb(page: dict, extra_head: str, hopnote: str) -> str:
+    """Browser-in-the-browser: a fake pop-up browser window drawn over a muted
+    BuildRight RFQ document viewer. The address-bar URL is decorative plain text."""
+    addr = "https://login.microsoftonline.com/common/oauth2/authorize"
+    return (
+        head(page["heading"], extra_head + f"<style>\n{MS_STYLE}\n</style>\n<style>\n{BITB_STYLE}\n</style>\n")
+        + "<body>\n"
+        + banner()
+        + hopnote
+        + '<div class="viewer"><div class="sheet">'
+        + '<h2>Q3 Facilities RFQ - final pricing</h2>'
+        + '<p class="muted">BuildRight Contractors (fictional) &middot; document viewer &middot; read-only</p>'
+        + '<div class="ln m"></div><div class="ln s"></div><div class="ln m"></div>'
+        + '<div class="ln t"></div><div class="ln m"></div><div class="ln s"></div>'
+        + '<div class="ln m"></div><div class="ln t"></div>'
+        + '</div></div>'
+        + '<div class="bitb-scrim">'
+        + '<div class="bitb-win" role="img" aria-label="Fabricated pop-up sign-in window illustration">'
+        + '<div class="bitb-bar"><span class="bitb-traffic">'
+        + '<i class="c1"></i><i class="c2"></i><i class="c3"></i></span>'
+        + '<span class="bitb-wintitle">Sign in to your account</span></div>'
+        + f'<div class="bitb-addr">{LOCK_SVG}<span class="bitb-url">{addr}</span></div>'
+        + f'<div class="bitb-body">{ms_signin_illustration("Sign in to continue to BuildRight RFQ")}</div>'
+        + '</div></div>'
+        + '<p class="foot" style="text-align:center">Browser-in-the-browser demo: the window above is '
+        + 'drawn inside the page. There is no real pop-up, no second origin, and nothing here signs you '
+        + 'in. Link analysis should flag the inner sign-in form posing as login.microsoftonline.com.</p>\n'
+        + footer(page["route"])
+        + "</body>\n</html>\n"
+    )
+
+
+def render_ms_signin(page: dict, extra_head: str, hopnote: str) -> str:
+    """Standalone fake Microsoft login window, no browser chrome."""
+    return (
+        head(page["heading"], extra_head + f"<style>\n{MS_STYLE}\n</style>\n")
+        + "<body>\n"
+        + banner()
+        + hopnote
+        + '<main class="ms-page">'
+        + ms_signin_illustration("Inert Microsoft sign-in illustration &middot; demo asset")
+        + '</main>\n'
+        + footer(page["route"])
+        + "</body>\n</html>\n"
+    )
+
+
+def render_consent_fix(page: dict, extra_head: str, hopnote: str) -> str:
+    """ConsentFix: a 'Sign in with Microsoft' link (non-navigating) and a drawn box
+    for pasting a localhost address. No inputs, no real OAuth URL."""
+    return (
+        head(page["heading"], extra_head + f"<style>\n{CONSENT_STYLE}\n</style>\n")
+        + "<body>\n"
+        + banner()
+        + hopnote
+        + '<main class="wrap"><div class="cx-card">'
+        + f'<h1>{page["marker"]}</h1>'
+        + '<p>The Tyrell document viewer lost its connection. A real ConsentFix lure walks the '
+        + 'reader through an OAuth flow and then asks for the redirect URL from the browser bar, '
+        + 'which carries the authorization code. This demo page links nowhere and reads nothing.</p>'
+        + '<div class="cx-step"><div class="cx-num">1</div><div class="cx-body">'
+        + '<h3>Reconnect your account</h3>'
+        + f'<a class="cx-msbtn" href="#" role="button" aria-disabled="true">{MS_SQUARES}'
+        + 'Sign in with Microsoft</a>'
+        + '<p style="font-size:12px;color:var(--muted);margin:6px 0 0">Illustration only. This '
+        + 'button does not navigate and points at no Microsoft OAuth endpoint.</p>'
+        + '</div></div>'
+        + '<div class="cx-step"><div class="cx-num">2</div><div class="cx-body">'
+        + '<h3>Paste the address back here</h3>'
+        + '<p style="font-size:13px;color:var(--text);margin:0 0 4px">After signing in, copy the '
+        + 'full address from your browser bar (it starts with http://localhost) and paste it below.</p>'
+        + '<div class="cx-paste" aria-disabled="true">http://localhost/ &hellip; (drawn box, not an input)</div>'
+        + '</div></div>'
+        + '<p class="cx-note">Inert Sublime Security demo asset. No sign-in happens, no OAuth URL is '
+        + 'used, and the paste box is a picture that stores and submits nothing.</p>'
+        + '</div></main>\n'
+        + footer(page["route"])
+        + "</body>\n</html>\n"
+    )
+
+
+def render_partner_portal(page: dict, extra_head: str, hopnote: str) -> str:
+    """The one page with a real <form>. Its action is a non-resolving .example host."""
+    return (
+        head(page["heading"], extra_head + f"<style>\n{PORTAL_STYLE}\n</style>\n")
+        + "<body>\n"
+        + banner()
+        + hopnote
+        + '<main class="wrap"><div class="pp-card">'
+        + '<div class="pp-brand"><span class="pp-badge">BR</span><b>BuildRight Contractors</b></div>'
+        + f'<h1>{page["marker"]}</h1>'
+        + '<p>Sign in to the partner portal to review the Q3 request for quote. This page demonstrates '
+        + 'cross-domain credential submission: the form below posts to a different host that cannot '
+        + 'resolve, so nothing you type can ever be collected.</p>'
+        + f'<form class="pp-form" method="post" action="{PARTNER_PORTAL_ACTION}" autocomplete="off">'
+        + '<label for="pp-email">Work email</label>'
+        + '<input id="pp-email" type="email" name="email" autocomplete="off" '
+        + 'placeholder="name@buildright-contractors.example">'
+        + '<label for="pp-pass">Password</label>'
+        + '<input id="pp-pass" type="password" name="password" autocomplete="off">'
+        + '<input type="submit" value="Sign in">'
+        + '</form>'
+        + '<p class="pp-note">Inert Sublime Security demo asset. This is a fabricated login that submits '
+        + 'nowhere: its form action is the reserved, non-resolving domain '
+        + '<span class="route">session.buildright-partner-auth.example</span>, so no credentials leave '
+        + 'the browser and nothing is stored or received.</p>'
+        + '</div></main>\n'
+        + footer(page["route"])
+        + "</body>\n</html>\n"
+    )
+
+
+def render_doc_gate(page: dict) -> str:
+    """AiTM (Tycoon 2FA style) 'checking your browser' gate. The DOM uses exactly the
+    five classes card/title/hint/grid/dot, carries one allowlisted beacon script, and
+    keeps the demo note in an unclassed element styled by id."""
+    style = (
+        "html,body{margin:0}"
+        "body{min-height:100vh;display:flex;flex-direction:column;align-items:center;"
+        "justify-content:center;background:#0b1020;color:#e7ecf5;padding:28px 18px;"
+        "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}"
+        ".card{max-width:460px;width:100%;background:#121a30;border:1px solid #243052;"
+        "border-radius:14px;padding:30px 28px;text-align:center;box-shadow:0 12px 44px rgba(0,0,0,.45)}"
+        ".title{font-size:20px;font-weight:600;margin:0 0 10px}"
+        ".hint{font-size:13px;line-height:1.6;color:#9fb0cc;margin:0 0 20px}"
+        ".grid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;max-width:232px;margin:0 auto}"
+        ".dot{width:14px;height:14px;border-radius:50%;background:#2b3a63}"
+        ".dot:nth-child(3n){background:#3f8cff}"
+        "#note{max-width:460px;margin:18px auto 0;font-size:11px;line-height:1.5;color:#7f8db0;text-align:center}"
+    )
+    dots = "".join('<span class="dot"></span>' for _ in range(18))
+    return (
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        f"<meta http-equiv=\"Content-Security-Policy\" content=\"{CSP_AITM}\">\n"
+        "<meta name=\"referrer\" content=\"no-referrer\">\n"
+        "<meta name=\"robots\" content=\"noindex, nofollow, noarchive, nosnippet\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        f"<title>{html.escape(page['heading'])} | {BANNER_MARKER}</title>\n"
+        f"<style>{style}</style>\n</head>\n<body>\n"
+        '<main class="card">'
+        f'<div class="title">{page["marker"]}</div>'
+        '<p class="hint">This automated connection check confirms your browser before the shared '
+        'document opens. It runs on a Sublime Security demo host and performs no real check: it loads '
+        'no document, sets no cookie, solves no challenge, and collects nothing at all.</p>'
+        f'<div class="grid">{dots}</div>'
+        '</main>\n'
+        '<footer id="note">Sublime Security demo asset. Inert adversary-in-the-middle (Tycoon 2FA '
+        'style) gate illustration. Its one script sends a fire-and-forget request to an opaque '
+        'telemetry path and ignores the reply; nothing on this page is submitted anywhere.</footer>\n'
+        f"<script>{AITM_BEACON_SCRIPT}</script>\n"
+        "</body>\n</html>\n"
+    )
+
+
 def render_page(page: dict, extra_head: str = "", hopnote: str = "") -> str:
     content_kind = page.get("content_kind")
     if content_kind == "google-login":
@@ -1176,7 +1623,20 @@ def render_page(page: dict, extra_head: str = "", hopnote: str = "") -> str:
         return render_google_careers(page, extra_head, hopnote)
     if content_kind == "google-captcha-login":
         return render_google_captcha(page, extra_head, hopnote)
+    if content_kind == "bitb-login":
+        return render_bitb(page, extra_head, hopnote)
+    if content_kind == "ms-login":
+        return render_ms_signin(page, extra_head, hopnote)
+    if content_kind == "consent-fix":
+        return render_consent_fix(page, extra_head, hopnote)
+    if content_kind == "partner-portal-form":
+        return render_partner_portal(page, extra_head, hopnote)
+    if content_kind == "aitm-gate":
+        return render_doc_gate(page)
     chrome = CHROMES[page["chrome"]]
+    dl = page.get("download")
+    if dl:
+        extra_head = extra_head + f'<meta http-equiv="refresh" content="0; url={html.escape(dl)}">\n'
     parts = [head(page["heading"], extra_head), "<body>\n", banner()]
     if hopnote:
         parts.append(hopnote)
@@ -1315,7 +1775,13 @@ def main() -> int:
         if page.get("command"):
             route["kind"] = "clickfix"
             route["command"] = page["command"]
+        if page.get("commands"):
+            route["kind"] = "filefix"
+            route["commands"] = [cmd["command"] for cmd in page["commands"]]
+        if page.get("download"):
+            route["download"] = page["download"]
         routes.append(route)
+    write_demo_zip(OUT / "remittance-files" / "q3" / "Remittance_Q3_2026.zip")
     for link in SHORT_LINKS:
         code = short_code(link["id"])
         route_path = f"s/{code}/"

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.ms-card{width:360px;max-width:100%;background:#fff;border:1px solid #e1e1e1;box-shadow:0 2px 6px rgba(0,0,0,.14);padding:40px 44px;color:#1b1b1b;font-family:"Segoe UI",-apple-system,Roboto,Arial,sans-serif}
+.ms-logo{display:flex;align-items:center;gap:7px;margin:0 0 18px}
+.ms-squares{display:grid;grid-template-columns:9px 9px;grid-gap:2px}
+.ms-sq{width:9px;height:9px;display:block}
+.ms-sq.r{background:#f25022}.ms-sq.g{background:#7fba00}.ms-sq.b{background:#00a4ef}.ms-sq.y{background:#ffb900}
+.ms-word{font-size:15px;color:#5e5e5e;font-weight:600}
+.ms-h1{font-size:24px;font-weight:600;margin:0 0 10px}
+.ms-sub{font-size:14px;color:#1b1b1b;margin:0 0 14px}
+.ms-field{border:none;border-bottom:1px solid #666;padding:4px 0 6px;color:#666;font-size:15px;margin:0 0 4px}
+.ms-reset{font-size:13px;color:#0067b8;margin:16px 0 22px}
+.ms-next{display:inline-block;background:#0067b8;color:#fff;padding:7px 34px;font-size:15px;opacity:.9}
+.ms-note{font-size:11px;color:#006d49;background:#f0fbf6;border:1px solid #bee8d7;border-radius:5px;padding:7px;margin:18px 0 0}
+.ms-page{min-height:calc(100vh - 80px);display:flex;align-items:center;justify-content:center;background:#f2f2f2;padding:28px 14px}
+</style>
+<style>
+.viewer{max-width:1040px;margin:14px auto;padding:0 12px;filter:saturate(.6)}
+.viewer .sheet{background:#fff;border:1px solid var(--border);border-radius:8px;padding:26px 30px;min-height:360px}
+.viewer .sheet h2{font-size:17px;margin:0 0 4px}.viewer .sheet .muted{color:var(--muted);font-size:12px;margin:0 0 18px}
+.viewer .ln{height:9px;border-radius:4px;background:#eceef1;margin:9px 0}
+.viewer .ln.s{width:62%}.viewer .ln.m{width:84%}.viewer .ln.t{width:46%}
+.bitb-scrim{position:fixed;inset:0;background:rgba(17,20,28,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+.bitb-win{width:480px;max-width:100%;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45);border:1px solid #c9ccd1}
+.bitb-bar{display:flex;align-items:center;gap:9px;background:#e8eaed;padding:8px 12px;border-bottom:1px solid #d3d6da}
+.bitb-traffic{display:flex;gap:6px}.bitb-traffic i{width:11px;height:11px;border-radius:50%;display:block}
+.bitb-traffic .c1{background:#ff5f57}.bitb-traffic .c2{background:#febc2e}.bitb-traffic .c3{background:#28c840}
+.bitb-wintitle{font-size:12px;color:#3c4043;font-weight:600}
+.bitb-addr{display:flex;align-items:center;gap:8px;background:#f6f7f9;border-bottom:1px solid #e3e5e8;padding:7px 12px}
+.bitb-lock{flex:none}
+.bitb-url{font-size:12px;color:#3c4043;font-family:"SF Mono",Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bitb-body{padding:26px 22px;display:flex;justify-content:center}
+@media(max-width:620px){.bitb-win{width:100%}.ms-card{padding:26px 22px}}
+</style>
+<title>Q3 Facilities RFQ - final pricing | Sublime Security Demo Asset</title>
+<style>
+:root{--green:#04E69B;--green-neutral:#F0FBF6;--green-shade:#006D49;--ink:#0B0B0B;--text:#575757;--muted:#8A8A8A;--border:#E2E4E8;--page:#F3F4F6;--panel:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.5}
+.demo-banner{background:var(--ink);color:#fff;padding:7px 16px;font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.demo-banner strong{color:var(--green);letter-spacing:.02em}
+.demo-banner .dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none}
+.demo-banner .tag{color:#C9C9C9}
+.app{max-width:1040px;margin:12px auto;padding:0 12px}
+.appbar{display:flex;align-items:center;gap:14px;background:var(--bar,#111);color:var(--barink,#fff);padding:10px 16px;border-radius:10px 10px 0 0}
+.appbar .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.01em}
+.appbar .brand svg{flex:none;display:block}
+.appbar .file{font-weight:600;font-size:14px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .sep{opacity:.4}
+.appbar .spacer{flex:1}
+.appbar .presence{display:flex;gap:-6px}
+.appbar .ava{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;border:2px solid var(--bar,#111);margin-left:-6px}
+.appbar .pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;background:rgba(255,255,255,.16);color:inherit}
+.appbar .pill.solid{background:var(--accent,#2684FF);color:#fff}
+.subbar{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border);border-top:none;padding:8px 16px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.subbar .crumb{color:var(--text);font-weight:500}
+.subbar .crumb b{color:var(--ink)}
+.subbar .tool{padding:4px 10px;border:1px solid var(--border);border-radius:6px;color:var(--text);background:#fff;font-weight:500}
+.subbar .spacer{flex:1}
+.layout{display:flex;gap:14px;background:var(--panel);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:14px;min-height:382px}
+.rail{flex:none;width:176px;font-size:12px}
+.rail h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.rail .row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--text)}
+.rail .row.active{background:var(--green-neutral);color:var(--green-shade);font-weight:600}
+.rail .row .ico{width:16px;height:16px;flex:none;border-radius:3px;background:var(--border)}
+.rail .row .ico.g{background:var(--green)}
+.rail .divider{height:1px;background:var(--border);margin:10px 0}
+.stage{flex:1;min-width:0}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--green-shade);font-weight:700;margin:0 0 3px}
+h1{font-size:19px;margin:0 0 10px;font-weight:600;line-height:1.25}
+.stage p{color:var(--text);margin:0 0 11px}
+.doc{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:8px;padding:11px 13px;margin:0 0 13px;background:#fff}
+.doc svg{flex:none}
+.doc strong{display:block;font-size:14px}
+.doc span{font-size:12px;color:var(--muted)}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 13px}
+.frame{border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#fff}
+.frame .thumb{height:92px;background:linear-gradient(180deg,#fbfbfc,#eef0f3);border-bottom:1px solid var(--border);position:relative}
+.frame .thumb .ln{position:absolute;left:12px;right:12px;height:6px;border-radius:3px;background:#E4E7EB}
+.frame .thumb .ln.a{top:16px}.frame .thumb .ln.b{top:30px;right:40px}.frame .thumb .ln.c{top:44px;right:26px}
+.frame .thumb .chip{position:absolute;left:12px;bottom:12px;width:34px;height:20px;border-radius:4px;background:var(--accent,#2684FF);opacity:.85}
+.frame .cap{padding:7px 10px;font-size:12px}
+.frame .cap b{display:block;font-weight:600}
+.frame .cap span{color:var(--muted);font-size:11px}
+table.meta{width:100%;border-collapse:collapse;margin:4px 0 13px;font-size:13px}
+table.meta th,table.meta td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.meta th{background:#FAFBFC;font-weight:600;width:40%;color:var(--ink)}
+table.meta td{color:var(--text);font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px}
+.sections{margin:0 0 13px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.sections .s{display:flex;justify-content:space-between;gap:12px;padding:9px 13px;border-bottom:1px solid var(--border);font-size:13px}
+.sections .s:last-child{border-bottom:none}
+.sections .s b{font-weight:600}
+.sections .s span{color:var(--text)}
+.explain{border-left:3px solid var(--green);background:var(--green-neutral);padding:11px 14px;border-radius:0 6px 6px 0;font-size:13px;color:var(--text);margin:6px 0 0}
+.explain b{color:var(--ink)}
+a{color:var(--green-shade)}
+.cta{display:inline-block;background:var(--accent,#2684FF);color:#fff;padding:9px 18px;border-radius:7px;text-decoration:none;font-weight:600;font-size:13px;margin:0 0 13px}
+.alert{border-left:3px solid var(--ink);background:#FBF1F0;padding:11px 14px;border-radius:0 6px 6px 0;font-size:13px;color:var(--ink);margin:0 0 13px}
+.steps{margin:0 0 13px;padding-left:20px;color:var(--text)}
+.steps li{margin:5px 0}
+.steps kbd{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;background:var(--page);border:1px solid var(--border);border-radius:4px;padding:1px 6px}
+.cmd{margin:0 0 13px}
+.cmd .cmd-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 5px}
+.cmd code{display:block;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--ink);color:var(--green);padding:12px 14px;border-radius:6px;word-break:break-all}
+.cmd .copybtn{display:inline-block;margin:8px 0 0;padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-weight:600;font-size:12px}
+.cmd .cmd-hint{display:block;margin:6px 0 0;font-size:12px;color:var(--muted)}
+.hopnote{display:flex;gap:10px;align-items:center;background:var(--green-neutral);border:1px solid #BEEBD9;color:var(--green-shade);padding:9px 14px;border-radius:8px;font-size:13px;margin:12px auto 0;max-width:1040px}
+.hopnote .sp{flex:1}
+.foot{font-size:11px;color:var(--muted);margin:12px 4px 32px;max-width:1040px}
+.route{font-family:"SF Mono",Menlo,Consolas,monospace}
+.wrap{max-width:720px;margin:14px auto;padding:0 14px}
+</style>
+</head>
+<body>
+<div class="demo-banner"><span class="dot"></span><strong>Sublime Security Demo Asset</strong><span class="tag">Fabricated training page for email security demos. Static and inert: nothing on this page collects, stores or submits data.</span></div>
+<div class="viewer"><div class="sheet"><h2>Q3 Facilities RFQ - final pricing</h2><p class="muted">BuildRight Contractors (fictional) &middot; document viewer &middot; read-only</p><div class="ln m"></div><div class="ln s"></div><div class="ln m"></div><div class="ln t"></div><div class="ln m"></div><div class="ln s"></div><div class="ln m"></div><div class="ln t"></div></div></div><div class="bitb-scrim"><div class="bitb-win" role="img" aria-label="Fabricated pop-up sign-in window illustration"><div class="bitb-bar"><span class="bitb-traffic"><i class="c1"></i><i class="c2"></i><i class="c3"></i></span><span class="bitb-wintitle">Sign in to your account</span></div><div class="bitb-addr"><svg class="bitb-lock" width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><rect x="1.5" y="5.5" width="9" height="6.5" rx="1.3" fill="#5f6368"/><path d="M3.3 5.5V4a2.7 2.7 0 0 1 5.4 0v1.5" fill="none" stroke="#5f6368" stroke-width="1.3"/></svg><span class="bitb-url">https://login.microsoftonline.com/common/oauth2/authorize</span></div><div class="bitb-body"><section class="ms-card" aria-label="Disabled Microsoft sign-in illustration"><div class="ms-logo"><span class="ms-squares" aria-hidden="true"><span class="ms-sq r"></span><span class="ms-sq g"></span><span class="ms-sq b"></span><span class="ms-sq y"></span></span><span class="ms-word">Microsoft</span></div><div class="ms-h1">Sign in</div><div class="ms-sub">Sign in to continue to BuildRight RFQ</div><div class="ms-field" aria-disabled="true">Email, phone, or Skype</div><div class="ms-reset">Can&rsquo;t access your account?</div><div class="ms-next" aria-disabled="true">Next</div><p class="ms-note">Visual mock only. Disabled, non-editable, and collects nothing.</p></section></div></div></div><p class="foot" style="text-align:center">Browser-in-the-browser demo: the window above is drawn inside the page. There is no real pop-up, no second origin, and nothing here signs you in. Link analysis should flag the inner sign-in form posing as login.microsoftonline.com.</p>
+<p class="foot">Demo route <span class="route">/secure-preview/q3-rfq/</span>. All names, companies and figures are fictional.</p>
+</body>
+</html>

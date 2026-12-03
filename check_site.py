@@ -54,7 +54,18 @@ FORBIDDEN = [
 ]
 INERT_WORDING = re.compile(r"captcha|cf-chl|turnstile|\b(?:sign|log)\s?-?in\b|password|passcode", re.I)
 INERT_ILLUSTRATION_KINDS = {"google-login", "google-careers", "google-captcha-login"}
-INERT_WORDING_KINDS = INERT_ILLUSTRATION_KINDS | {"catalog"}
+# Kinds whose inert sign-in / login wording is a deliberate, registered part of the
+# illustration. These do NOT get the active-element relaxation below; they only escape
+# the login/credential wording tripwire. bitb-login, ms-login, consent-fix and
+# partner-portal-form all draw a sign-in picture (and partner-portal-form carries the
+# one real, separately gated form).
+INERT_WORDING_KINDS = INERT_ILLUSTRATION_KINDS | {
+    "catalog",
+    "bitb-login",
+    "ms-login",
+    "consent-fix",
+    "partner-portal-form",
+}
 DENSE_PREVIEW_MARKER = 'data-dense-preview="700x520"'
 REQUIRED = [
     (re.compile(r"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';[^\"]*form-action 'none'", re.I), "strict CSP meta"),
@@ -68,7 +79,15 @@ REFRESH_RE = re.compile(r"<meta http-equiv=\"refresh\" content=\"\d+;\s*url=([^\
 # the shown command must match this allowlist exactly, and the page must contain no
 # token that could turn a harmless demo into a real payload. This tightens the gate
 # for command-bearing pages; it never relaxes the site-wide FORBIDDEN/REQUIRED rules.
-CLICKFIX_ALLOWED_COMMANDS = ("cmd /c echo SUBLIME_CLICKFIX_DEMO",)
+#
+# The allowlist also covers the FileFix and TerminalFix demo strings used by the
+# document-open/ page (kind "filefix"), which carries more than one paste-and-run
+# string. Every such string on a published page must be one of these exact values.
+CLICKFIX_ALLOWED_COMMANDS = (
+    "cmd /c echo SUBLIME_CLICKFIX_DEMO",
+    r"echo SUBLIME_FILEFIX_DEMO # C:\Users\Shared\BuildRight\Q3_Site_Survey.docx",
+    "echo SUBLIME_TERMINALFIX_DEMO",
+)
 CLICKFIX_FORBIDDEN = (
     re.compile(
         r"powershell|pwsh|cmd\.exe|\biex\b|invoke-|\biwr\b|\bcurl\b|\bwget\b|certutil|"
@@ -78,6 +97,84 @@ CLICKFIX_FORBIDDEN = (
     ),
     "forbidden command token",
 )
+
+# The single AiTM illustration (content_kind "aitm-gate", route doc-gate/) is the only
+# page allowed an inline <script>, and only this exact fire-and-forget beacon. Its DOM
+# must use exactly these five class values and no others, anywhere.
+AITM_BEACON_SCRIPT = "fetch('/cdn-cgi/rum', {method:'POST', body:'{}'}).catch(()=>{})"
+AITM_ALLOWED_CLASSES = {"card", "title", "hint", "grid", "dot"}
+SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
+SCRIPT_OPEN_RE = re.compile(r"<script\b[^>]*>", re.I)
+SCRIPT_BODY_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.I | re.S)
+CLASS_ATTR_RE = re.compile(r"""class\s*=\s*["']([^"']*)["']""", re.I)
+FORM_ACTION_RE = re.compile(r"""<form\b[^>]*\baction\s*=\s*["']([^"']*)["']""", re.I)
+EXTERNAL_REF_RE = re.compile(r"(?:src|href|action)\s*=\s*[\"']?\s*(?:https?:)?//", re.I)
+# The subset of active/external elements that stays forbidden even where a form is
+# explicitly allowed (partner-portal-form): everything except <form> and <input>.
+NON_FORM_ACTIVE_RE = re.compile(
+    r"<\s*(button|select|textarea|script|iframe|object|embed|link|base)\b", re.I
+)
+
+
+def aitm_gate_problems(body: str) -> list[str]:
+    """Active-element gate for the one AiTM page. Exactly one inline <script>, and it
+    must be the allowlisted beacon; exactly the five allowed class values; every other
+    FORBIDDEN rule still applies."""
+    problems: list[str] = []
+    opens = SCRIPT_OPEN_RE.findall(body)
+    bodies = SCRIPT_BODY_RE.findall(body)
+    if len(opens) != 1 or len(bodies) != 1:
+        problems.append(f"aitm gate must contain exactly one inline script (found {len(opens)})")
+    else:
+        if opens[0].strip().lower() != "<script>":
+            problems.append("aitm gate script tag must carry no attributes")
+        if bodies[0].strip() != AITM_BEACON_SCRIPT:
+            problems.append("aitm gate script is not the allowlisted /cdn-cgi/rum beacon")
+    # Run every FORBIDDEN rule on the body with the (allowed) script block removed, so
+    # the one permitted script does not trip the active-element rule but a second script
+    # or any other forbidden element still does.
+    stripped = SCRIPT_BLOCK_RE.sub(" ", body)
+    problems += [label for pattern, label in FORBIDDEN if pattern.search(stripped)]
+    classes: set[str] = set()
+    for chunk in CLASS_ATTR_RE.findall(body):
+        classes.update(chunk.split())
+    if classes != AITM_ALLOWED_CLASSES:
+        problems.append(
+            f"aitm gate classes must be exactly {sorted(AITM_ALLOWED_CLASSES)}, got {sorted(classes)}"
+        )
+    return problems
+
+
+def partner_portal_problems(body: str) -> list[str]:
+    """Active-element gate for the single page allowed a real form. A <form> and its
+    <input>s are permitted only when every form action targets an https host whose name
+    ends in .example (a reserved TLD that never resolves). Every other active or external
+    element, and every external reference other than those validated actions, still fails."""
+    problems: list[str] = []
+    if NON_FORM_ACTIVE_RE.search(body):
+        problems.append("active or external element")
+    # Keep the non-element FORBIDDEN rules (inline handlers, javascript:, external CSS,
+    # @import, GitHub login wall). The active-element and external-reference rules are
+    # handled explicitly here instead.
+    for pattern, label in FORBIDDEN:
+        if label in ("active or external element", "external reference"):
+            continue
+        if pattern.search(body):
+            problems.append(label)
+    actions = FORM_ACTION_RE.findall(body)
+    if not actions:
+        problems.append("partner-portal form has no action to validate")
+    sanitized = body
+    for action in actions:
+        parts = urlsplit(action)
+        host = parts.hostname or ""
+        if parts.scheme != "https" or not host.endswith(".example"):
+            problems.append(f"partner-portal form action is not an https .example host: {action}")
+        sanitized = sanitized.replace(action, "")
+    # No external reference may remain once the validated .example actions are removed.
+    if EXTERNAL_REF_RE.search(sanitized):
+        problems.append("external reference")
+    return problems
 
 
 class Colors:
@@ -141,7 +238,17 @@ def inside_site(url: str, base: str) -> bool:
 
 
 def content_problems(body: str, markers: list[str], content_kind: str = "standard") -> list[str]:
-    problems = [label for pattern, label in FORBIDDEN if pattern.search(body)]
+    # The active/external-element gate is site-wide and strict by default. Two kinds get
+    # a narrow, explicit relaxation that is scoped entirely to that kind: "aitm-gate"
+    # permits one allowlisted inline beacon script and a fixed five-class DOM, and
+    # "partner-portal-form" permits a single form posting to a non-resolving .example
+    # host. Every other kind runs the unmodified FORBIDDEN scan.
+    if content_kind == "aitm-gate":
+        problems = aitm_gate_problems(body)
+    elif content_kind == "partner-portal-form":
+        problems = partner_portal_problems(body)
+    else:
+        problems = [label for pattern, label in FORBIDDEN if pattern.search(body)]
     text = re.sub(r"\s+", " ", TAG_RE.sub(" ", body)).strip()
     if content_kind not in INERT_WORDING_KINDS and INERT_WORDING.search(text):
         problems.append("login, credential, CAPTCHA or challenge wording")
@@ -186,14 +293,17 @@ def check(routes_doc: dict[str, Any], base: str, local: Path | None, timeout: in
                 [banner, route["marker"]],
                 route.get("content_kind", "standard"),
             )
-        if route["kind"] == "clickfix" or route.get("command"):
-            command = route.get("command", "")
-            if not command:
-                problems.append("clickfix route has no command recorded in routes.json")
-            elif command not in body:
-                problems.append(f"clickfix command {command!r} is not shown on the page")
-            if command and command not in CLICKFIX_ALLOWED_COMMANDS:
-                problems.append(f"clickfix command {command!r} is not in the allowlist")
+        commands = list(route.get("commands") or [])
+        if route.get("command"):
+            commands.append(route["command"])
+        if route["kind"] in ("clickfix", "filefix") or commands:
+            if not commands:
+                problems.append("command-bearing route has no command recorded in routes.json")
+            for command in commands:
+                if command not in body:
+                    problems.append(f"command {command!r} is not shown on the page")
+                if command not in CLICKFIX_ALLOWED_COMMANDS:
+                    problems.append(f"command {command!r} is not in the allowlist")
             pattern, label = CLICKFIX_FORBIDDEN
             if body:
                 hit = pattern.search(body)

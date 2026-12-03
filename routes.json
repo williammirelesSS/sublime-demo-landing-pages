@@ -153,6 +153,60 @@
       "marker": "Q1 Executive Compensation Agreement"
     },
     {
+      "path": "secure-preview/q3-rfq/",
+      "kind": "page",
+      "content_kind": "bitb-login",
+      "marker": "Q3 Facilities RFQ"
+    },
+    {
+      "path": "doc-gate/",
+      "kind": "page",
+      "content_kind": "aitm-gate",
+      "marker": "Checking your browser"
+    },
+    {
+      "path": "document-open/",
+      "kind": "filefix",
+      "content_kind": "standard",
+      "marker": "Open the shared site survey report",
+      "commands": [
+        "echo SUBLIME_FILEFIX_DEMO # C:\\Users\\Shared\\BuildRight\\Q3_Site_Survey.docx",
+        "echo SUBLIME_TERMINALFIX_DEMO"
+      ]
+    },
+    {
+      "path": "connect-viewer/",
+      "kind": "page",
+      "content_kind": "consent-fix",
+      "marker": "Reconnect the Tyrell document viewer"
+    },
+    {
+      "path": "ms-sign-in/",
+      "kind": "page",
+      "content_kind": "ms-login",
+      "marker": "Inert Microsoft sign-in illustration"
+    },
+    {
+      "path": "partner-portal/sign-in/",
+      "kind": "page",
+      "content_kind": "partner-portal-form",
+      "marker": "BuildRight Contractors Partner Portal"
+    },
+    {
+      "path": "remittance-files/q3/",
+      "kind": "page",
+      "content_kind": "standard",
+      "marker": "Your remittance advice is downloading",
+      "download": "Remittance_Q3_2026.zip"
+    },
+    {
+      "path": "human-check/",
+      "kind": "clickfix",
+      "content_kind": "standard",
+      "marker": "Additional verification required to open this document",
+      "command": "cmd /c echo SUBLIME_CLICKFIX_DEMO"
+    },
+    {
       "path": "s/hVr2N9/",
       "kind": "meta-refresh",
       "content_kind": "standard",
